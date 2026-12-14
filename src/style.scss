@@ -1,12 +1,10 @@
+@use "./features/style/button.scss";
+
 * {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
 }
 
-html,
-body,#root {
-  width: 100%;
-  background: #302e2e;
-  color: whitesmoke;
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
 }
