@@ -1,5 +1,7 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import Brand from "../../Brand";
+import "../auth.form.scss";
 
 const Protected = ({ children }) => {
   const { user, loading } = useAuth();
@@ -7,8 +9,9 @@ const Protected = ({ children }) => {
   // Refresh pe getMe chal raha hota hai, tab tak login pe mat bhejo
   if (loading) {
     return (
-      <main className="auth-page">
-        <p style={{ color: "#8b93ad" }}>Loading...</p>
+      <main className="boot" role="status" aria-label="Loading">
+        <Brand />
+        <div className="ring" />
       </main>
     );
   }

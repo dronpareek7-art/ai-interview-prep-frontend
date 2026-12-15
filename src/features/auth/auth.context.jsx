@@ -1,24 +1,26 @@
-import { createContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { getMe } from "./services/auth.api";
 
-export const AuthContext = createContext(null);
+import { AuthContext } from "./context.js";
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     const checkAuth = async () => {
       try {
         const data = await getMe();
-        setUser(data.user);
+        if (active) setUser(data.user);
       } catch {
-        setUser(null); // 401 = logged out, normal hai
+        if (active) setUser(null); // 401 = logged out, normal hai
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     checkAuth();
+    return () => { active = false };
   }, []);
 
   return (
@@ -27,3 +29,4 @@ export const AuthProvider = ({ children }) => {
     </AuthContext.Provider>
   );
 };
+

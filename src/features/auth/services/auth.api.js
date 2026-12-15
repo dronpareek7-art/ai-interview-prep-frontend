@@ -6,9 +6,11 @@ const api = axios.create({
 });
 
 const handleError = (error) => {
-  throw new Error(
+  const failure = new Error(
     error.response?.data?.message || error.message || "Something went wrong"
   );
+  failure.status = error.response?.status;
+  throw failure;
 };
 
 export async function register(username, email, password) {

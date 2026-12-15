@@ -1,4 +1,4 @@
-import React from "react";
+import "@fontsource-variable/manrope";
 import { RouterProvider } from "react-router-dom";
 import { router } from "./router.jsx";
 import { AuthProvider } from "./features/auth/auth.context.jsx";

@@ -1,5 +1,5 @@
 import { useContext } from "react";
-import { AuthContext } from "../auth.context.jsx";
+import { AuthContext } from "../context.js";
 import { login, register, logout } from "../services/auth.api";
 
 export const useAuth = () => {
@@ -34,14 +34,8 @@ export const useAuth = () => {
   };
 
   const handleLogout = async () => {
-    setLoading(true);
-    try {
-      await logout();
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
+    await logout();
+    setUser(null);
   };
-
   return { user, loading, handleLogin, handleRegister, handleLogout };
 };
