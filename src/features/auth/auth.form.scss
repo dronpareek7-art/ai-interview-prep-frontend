@@ -6,12 +6,17 @@
   justify-content: center;
   align-items: center;
   gap: clamp(32px, 6vw, 96px);
+  align-content: center;
   overflow-x: hidden;
   background:
     radial-gradient(900px 500px at 5% 0%, #ffe6c488, transparent 60%),
     radial-gradient(700px 500px at 100% 100%, #d3efe388, transparent 60%),
     #fffefa;
 
+  .auth-footer {
+    grid-column: 1 / -1;
+    align-self: end;
+  }
   .poster-wrap {
     justify-self: center;
     position: relative;
@@ -105,11 +110,36 @@
         color: var(--green);
       }
     }
+    .ok {
+      color: #1c9a6b;
+      animation: pop 0.3s var(--ease);
+    }
   }
   .lead {
     margin: 10px 0 6px;
   }
 
+  .email-link-login, .google-login {
+    width: 100%;
+    margin-top: 20px;
+    padding: 13px 16px;
+    border: 1px solid #c5cbd1;
+    background: #fff;
+    color: #1f1f1f;
+    gap: 10px;
+    &:hover:not(:disabled) { background: #f5f8fc; }
+  }
+  .email-link-login { margin-top: 10px; text-decoration: none; }
+  .email-link-form footer { display: grid; gap: 12px; justify-items: center; }
+  .auth-divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 13px;
+    &::before, &::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  }
   .field {
     margin-top: 18px;
     label {

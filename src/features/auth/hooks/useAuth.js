@@ -1,6 +1,6 @@
 import { useContext } from "react";
 import { AuthContext } from "../context.js";
-import { login, register, logout } from "../services/auth.api";
+import { firebaseLogin, login, register, logout } from "../services/auth.api";
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -33,9 +33,19 @@ export const useAuth = () => {
     }
   };
 
+  const handleFirebaseLogin = async (idToken) => {
+    setLoading(true);
+    try {
+      const data = await firebaseLogin(idToken);
+      setUser(data.user);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleLogout = async () => {
     await logout();
     setUser(null);
   };
-  return { user, loading, handleLogin, handleRegister, handleLogout };
+  return { user, loading, handleLogin, handleRegister, handleFirebaseLogin, handleLogout };
 };

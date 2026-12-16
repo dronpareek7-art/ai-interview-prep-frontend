@@ -1,4 +1,5 @@
 import { createBrowserRouter } from "react-router-dom";
+import AuthForm from "./features/auth/components/AuthForm";
 import Login from "./features/auth/pages/Login";
 import Register from "./features/auth/pages/Register";
 import Home from "./features/interview/pages/Home";
@@ -12,6 +13,18 @@ export const router = createBrowserRouter([
         <Home />
       </Protected>
     ),
+  },
+  {
+    path: "/interview/:interviewId",
+    element: (
+      <Protected>
+        <Home />
+      </Protected>
+    ),
+  },
+  {
+    path: "/email-link",
+    element: <AuthForm emailLink />,
   },
   {
     path: "/login",

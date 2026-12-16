@@ -1,8 +1,10 @@
 import SubmittedDetails from "./SubmittedDetails";
 import Accordion from "./Accordion";
 import Ring from "./Ring";
+import ResumeDownload from "./ResumeDownload";
+import "../style/report.scss";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, Copy, PartyPopper } from "lucide-react";
+import { ArrowLeft, Check, CodeXml, Copy, MessageSquare, Navigation, PartyPopper } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 
 // Progress (practiced questions, finished study tasks) survives refreshes
@@ -91,11 +93,17 @@ const verdict = (s) =>
 const momentum = (p) =>
   p === 100 ? "Interview ready. Nice work." : p >= 60 ? "Almost there, keep going." : p >= 25 ? "Good momentum." : "Start with one question.";
 
+const SECTIONS = [
+  ["technical", "Technical questions", CodeXml],
+  ["behavioral", "Behavioral questions", MessageSquare],
+  ["plan", "Road map", Navigation],
+];
+
 export default function Report({ report, reset }) {
-  const [category, select] = useState("Technical");
-  const [openQ, setOpenQ] = useState(null);
-  const [openDay, setOpenDay] = useState(report.preparationPlan[0]?.day ?? null);
+  const [section, setSection] = useState("technical");
+  const [open, setOpen] = useState({ "q:Technical0": true });
   const [done, toggle] = useProgress(report);
+  const flip = (k) => setOpen((o) => ({ ...o, [k]: !o[k] }));
   const reduced = useReducedMotion();
   const groups = {
     Technical: report.technicalQuestions,
@@ -117,134 +125,67 @@ export default function Report({ report, reset }) {
     prev.current = pct;
   }, [pct, reduced]);
 
+  const [, title] = SECTIONS.find(([id]) => id === section);
+  const category = section === "behavioral" ? "Behavioral" : "Technical";
+  const list = section === "plan" ? report.preparationPlan : groups[category];
+  const score = report.matchScore;
+
   return (
     <section className="report">
       <button className="btn btn-ghost back" onClick={reset}>
         <ArrowLeft />
-        Edit inputs
+        New report
       </button>
 
-      <motion.div
-        className="summary"
-        initial={reduced ? false : { opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, ease: [0.2, 0.8, 0.2, 1] }}
-      >
-        <Ring value={report.matchScore ?? 0} size={116} stroke={10} track="#2f5e59" color="#ffb577" label={`Role match ${report.matchScore ?? 0}%`}>
-          {report.matchScore == null ? "—" : undefined}
-        </Ring>
-        <div className="sum-text">
-          <small>Role match · {verdict(report.matchScore)}</small>
-          <h1>Your interview report</h1>
-          <p>
-            {totalQ} questions · {report.skillGaps.length} skill gaps · {report.preparationPlan.length} study days
-          </p>
-        </div>
-        <div className="progress-card">
-          <div className="pc-top">
-            <span>Prep progress</span>
-            <b>{count}/{total}</b>
-          </div>
-          <div className="bar" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
-            <motion.i animate={{ width: pct + "%" }} transition={{ type: "spring", stiffness: 120, damping: 20 }} />
-          </div>
-          <span className="pc-note">{momentum(pct)}</span>
-        </div>
-        <AnimatePresence>{party && <Confetti />}</AnimatePresence>
-        {party && (
-          <span className="party">
-            <PartyPopper /> Everything done
-          </span>
-        )}
-      </motion.div>
+      <div className="rp">
+        <nav className="rp-nav" aria-label="Report sections">
+          <h3>Sections</h3>
+          {SECTIONS.map(([id, label, Icon]) => (
+            <button key={id} aria-current={section === id ? "page" : undefined} onClick={() => setSection(id)}>
+              <Icon aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+          <ResumeDownload key={report._id} id={report._id} />
+        </nav>
 
-      <div className="columns">
-        <section className="panel">
-          <h2>Practice questions</h2>
-          <nav className="tabs" role="tablist">
-            {Object.keys(groups).map((name) => (
-              <button
-                key={name}
-                role="tab"
-                aria-selected={category === name}
-                onClick={() => {
-                  select(name);
-                  setOpenQ(null);
-                }}
-              >
-                {category === name && <motion.span layoutId="tab-pill" className="pill" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-                <span className="t">
-                  {name} ({groups[name].length})
-                </span>
-              </button>
-            ))}
-          </nav>
-          {!groups[category].length && <p>No questions in this category.</p>}
-          {groups[category].map((item, i) => {
-            const k = "q:" + category + i;
-            return (
-              <Accordion
-                key={category + i}
-                open={openQ === i}
-                onToggle={() => setOpenQ(openQ === i ? null : i)}
-                done={!!done[k]}
-                badge={done[k] ? <Check /> : i + 1}
-                title={item.question}
-              >
-                <strong>What they’re looking for</strong>
-                <p>{item.intention}</p>
-                <strong>Suggested answer</strong>
-                <p>{item.answer}</p>
-                <div className="acc-actions">
-                  <button className={"btn sm " + (done[k] ? "btn-primary" : "btn-soft")} onClick={() => toggle(k)}>
-                    <Check />
-                    {done[k] ? "Practiced" : "Mark as practiced"}
-                  </button>
-                  <CopyButton text={item.answer} />
-                </div>
-              </Accordion>
-            );
-          })}
-        </section>
+        <div className="rp-main">
+          <header>
+            <h2>{title}</h2>
+            <span className="rp-count">
+              {list.length} {section === "plan" ? "days" : "questions"}
+            </span>
+          </header>
+          {!list.length && <p>Nothing here for this report.</p>}
 
-        <aside>
-          <section className="panel">
-            <h2>Skill gaps</h2>
-            {!report.skillGaps.length && <p>No skill gaps identified.</p>}
-            {report.skillGaps.map(({ skill, severity }, i) => {
-              const sev = String(severity).toLowerCase();
+          {section !== "plan" &&
+            list.map((item, i) => {
+              const k = "q:" + category + i;
               return (
-                <div className="gap" key={i}>
-                  <span>{skill}</span>
-                  <span className={"sev " + sev}>
-                    <span className="segs" aria-hidden="true">
-                      {[1, 2, 3].map((n) => (
-                        <i key={n} className={n <= (LEVEL[sev] ?? 1) ? "on" : ""} />
-                      ))}
-                    </span>
-                    <small>{severity}</small>
-                  </span>
-                </div>
+                <Accordion key={k} open={!!open[k]} onToggle={() => flip(k)} done={!!done[k]} badge={done[k] ? <Check /> : "Q" + (i + 1)} title={item.question}>
+                  <strong className="tag why">Intention</strong>
+                  <p>{item.intention}</p>
+                  <strong className="tag ans">Model answer</strong>
+                  <p>{item.answer}</p>
+                  <div className="acc-actions">
+                    <button className={"btn sm " + (done[k] ? "btn-primary" : "btn-soft")} onClick={() => toggle(k)}>
+                      <Check />
+                      {done[k] ? "Practiced" : "Mark as practiced"}
+                    </button>
+                    <CopyButton text={item.answer} />
+                  </div>
+                </Accordion>
               );
             })}
-          </section>
 
-          <section className="panel">
-            <h2>Preparation plan</h2>
-            {!report.preparationPlan.length && <p>No study days returned.</p>}
-            {report.preparationPlan.map(({ day, focus, tasks }) => {
-              const n = tasks.filter((_, i) => done[`t:${day}:${i}`]).length;
-              const all = tasks.length > 0 && n === tasks.length;
-              return (
-                <Accordion
-                  key={day}
-                  open={openDay === day}
-                  onToggle={() => setOpenDay(openDay === day ? null : day)}
-                  done={all}
-                  badge={all ? <Check /> : day}
-                  title={<>Day {day} · {focus}</>}
-                  meta={<small className="frac">{n}/{tasks.length}</small>}
-                >
+          {section === "plan" && (
+            <ol className="rp-road">
+              {list.map(({ day, focus, tasks }) => (
+                <li key={day} className={tasks.length && tasks.every((_, i) => done[`t:${day}:${i}`]) ? "done" : ""}>
+                  <h4>
+                    <span>Day {day}</span>
+                    {focus}
+                  </h4>
                   {tasks.map((task, i) => (
                     <label key={i} className="task">
                       <input type="checkbox" checked={!!done[`t:${day}:${i}`]} onChange={() => toggle(`t:${day}:${i}`)} />
@@ -254,13 +195,52 @@ export default function Report({ report, reset }) {
                       <span className="txt">{task}</span>
                     </label>
                   ))}
-                </Accordion>
-              );
-            })}
-          </section>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+
+        <aside className="rp-side">
+          <div className="rp-score">
+            <h3>Match score</h3>
+            <Ring value={score ?? 0} size={112} stroke={8} color="var(--green)" label={`Role match ${score ?? 0}%`}>
+              {score == null ? "—" : undefined}
+            </Ring>
+            <p>{verdict(score)}</p>
+            <AnimatePresence>{party && <Confetti />}</AnimatePresence>
+          </div>
+
+          <div>
+            <h3>Skill gaps</h3>
+            {!report.skillGaps.length && <p>No skill gaps found.</p>}
+            <ul className="rp-gaps">
+              {report.skillGaps.map(({ skill, severity }, i) => (
+                <li key={i} className={String(severity).toLowerCase()}>
+                  {skill}
+                  <small>{severity}</small>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h3>Prep progress</h3>
+            <div className="rp-bar" role="progressbar" aria-label="Prep progress" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+              <i style={{ width: pct + "%" }} />
+            </div>
+            <p>
+              {count} of {total} done. {momentum(pct)}
+            </p>
+            {party && (
+              <p>
+                <PartyPopper aria-hidden="true" /> Everything done
+              </p>
+            )}
+          </div>
         </aside>
       </div>
-      <SubmittedDetails report={report} />
+      {/* <SubmittedDetails report={report} /> */}
     </section>
   );
 }

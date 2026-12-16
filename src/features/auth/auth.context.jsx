@@ -23,6 +23,22 @@ export const AuthProvider = ({ children }) => {
     return () => { active = false };
   }, []);
 
+  // Re-check the session (get-me) when the user returns to the tab, so an expired token logs out cleanly
+  const signedIn = !!user;
+  useEffect(() => {
+    if (!signedIn) return;
+    const recheck = () => {
+      if (document.visibilityState !== "visible") return;
+      getMe()
+        .then((data) => setUser(data.user))
+        .catch((err) => {
+          if (err.status === 401) setUser(null);
+        });
+    };
+    document.addEventListener("visibilitychange", recheck);
+    return () => document.removeEventListener("visibilitychange", recheck);
+  }, [signedIn]);
+
   return (
     <AuthContext.Provider value={{ user, setUser, loading, setLoading }}>
       {children}

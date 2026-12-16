@@ -35,6 +35,15 @@ export async function login(email, password) {
   }
 }
 
+export async function firebaseLogin(idToken) {
+  try {
+    const response = await api.post("/api/auth/firebase-login", { idToken });
+    return response.data;
+  } catch (error) {
+    handleError(error);
+  }
+}
+
 export async function logout() {
   try {
     const response = await api.post("/api/auth/logout");

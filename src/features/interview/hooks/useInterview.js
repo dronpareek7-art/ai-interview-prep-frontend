@@ -1,28 +1,32 @@
 import { useState, useRef, useEffect } from "react";
-import { generateReport } from "../services/interview.api";
-
-const KEY = "peakprep-report";
-export const clearSavedReport = () => {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    /* storage unavailable */
-  }
-};
-function loadReport() {
-  try {
-    return JSON.parse(localStorage.getItem(KEY));
-  } catch {
-    return null;
-  }
-}
+import { useNavigate, useParams } from "react-router-dom";
+import { generateReport, getReport } from "../services/interview.api";
 
 export function useInterview() {
-  const [report, setReport] = useState(loadReport);
+  const { interviewId } = useParams();
+  const navigate = useNavigate();
+  const [report, setReport] = useState(null);
+  const [loadError, setLoadError] = useState(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const request = useRef(null);
   useEffect(() => () => request.current?.abort(), []);
+
+  const current = report && report._id === interviewId ? report : null;
+  const failed = loadError && loadError.id === interviewId ? loadError.message : "";
+
+  useEffect(() => {
+    if (!interviewId || current) return;
+    const controller = new AbortController();
+    getReport(interviewId, controller.signal)
+      .then(setReport)
+      .catch((err) => {
+        if (!controller.signal.aborted)
+          setLoadError({ id: interviewId, message: err.response?.data?.message || err.message });
+      });
+    return () => controller.abort();
+  }, [interviewId, current]);
+
   async function submit(event) {
     event.preventDefault();
     if (request.current) return;
@@ -44,11 +48,7 @@ export function useInterview() {
       const result = await generateReport(body, controller.signal);
       if (!controller.signal.aborted) {
         setReport(result);
-        try {
-          localStorage.setItem(KEY, JSON.stringify(result));
-        } catch {
-          /* too large or blocked: report still shows this visit */
-        }
+        navigate(`/interview/${result._id}`);
       }
     } catch (err) {
       if (!controller.signal.aborted)
@@ -63,14 +63,16 @@ export function useInterview() {
     }
   }
   return {
-    report,
+    report: current,
+    loading: !!interviewId && !current && !failed,
+    loadError: failed,
     pending,
     error,
     submit,
     cancel: () => request.current?.abort(),
     reset: () => {
-      clearSavedReport();
-      setReport(null);
+      setLoadError(null);
+      navigate("/");
     },
   };
 }

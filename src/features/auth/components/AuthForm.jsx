@@ -20,6 +20,9 @@ import {
 } from "motion/react";
 import loginArt from "../../../assets/images/login-left.webp";
 import { useAuth } from "../hooks/useAuth";
+import { getGoogleIdToken } from "../services/firebase";
+import EmailLinkForm from "./EmailLinkForm";
+import SiteFooter from "../../../components/SiteFooter";
 import "../auth.form.scss";
 
 const emailOk = (v) => /^\S+@\S+\.\S+$/.test(v);
@@ -81,13 +84,14 @@ function Poster() {
   );
 }
 
-export default function AuthForm({ register = false }) {
+export default function AuthForm({ register = false, emailLink = false }) {
   const navigate = useNavigate();
   const { state } = useLocation();
-  const { user, loading, handleLogin, handleRegister } = useAuth();
+  const { user, loading, handleLogin, handleRegister, handleFirebaseLogin } = useAuth();
   const [visible, toggle] = useState(false);
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState(null);
+  const busy = loading || pending !== null;
   const [email, setEmail] = useState(state?.email ?? "");
   const [pw, setPw] = useState("");
   const [caps, setCaps] = useState(false);
@@ -95,12 +99,27 @@ export default function AuthForm({ register = false }) {
 
   const level = strength(pw);
 
+  async function continueWithGoogle() {
+    if (busy) return;
+    setError("");
+    setPending("google");
+    try {
+      const token = await getGoogleIdToken();
+      if (token) await handleFirebaseLogin(token);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setPending(null);
+    }
+  }
+
   async function submit(event) {
     event.preventDefault();
+    if (busy) return;
     const fields = Object.fromEntries(new FormData(event.currentTarget));
     if (register && !fields.username.trim())
       return setError("Enter a username.");
-    setBusy(true);
+    setPending("email");
     try {
       await (register ? handleRegister : handleLogin)({
         ...fields,
@@ -113,13 +132,14 @@ export default function AuthForm({ register = false }) {
       }
       setError(err.message);
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   }
 
   return (
     <main className="auth-page">
       <Poster />
+      {emailLink ? <EmailLinkForm /> : (
       <form onSubmit={submit} onChange={() => setError("")}>
         <div className="switch" data-mode={register ? "register" : "login"}>
           <Link className={!register ? "active" : ""} to="/login" state={{ email }}>
@@ -144,6 +164,21 @@ export default function AuthForm({ register = false }) {
             "Log in to continue your interview prep."
           )}
         </p>
+
+        <button type="button" className="btn google-login" onClick={continueWithGoogle}
+          disabled={busy} aria-busy={pending === "google"}>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.09-1.92 3.27-4.75 3.27-8.1Z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.99.66-2.25 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"/>
+            <path fill="#FBBC05" d="M5.84 14.1a6.6 6.6 0 0 1 0-4.2V7.06H2.18a11 11 0 0 0 0 9.88Z"/>
+            <path fill="#EA4335" d="M12 5.37c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.57 10.57 0 0 0 12 1a11 11 0 0 0-9.82 6.06L5.84 9.9C6.71 7.3 9.14 5.37 12 5.37Z"/>
+          </svg>
+          {pending === "google" ? "Connecting to Google…" : "Continue with Google"}
+        </button>
+        <Link className="btn email-link-login" to="/email-link" state={{ email }}>
+          <Mail aria-hidden="true" /> Continue with email link
+        </Link>
+        <div className="auth-divider">or use a password</div>
 
         {register && (
           <div className="field">
@@ -232,8 +267,8 @@ export default function AuthForm({ register = false }) {
           </motion.p>
         )}
 
-        <button disabled={loading || busy} className="btn btn-primary submit">
-          {busy ? (
+        <button disabled={busy} className="btn btn-primary submit">
+          {pending === "email" ? (
             <>
               <span className="spinner" /> Please wait…
             </>
@@ -256,6 +291,10 @@ export default function AuthForm({ register = false }) {
           )}
         </footer>
       </form>
+      )}
+      <div className="auth-footer">
+        <SiteFooter compact />
+      </div>
     </main>
   );
 }

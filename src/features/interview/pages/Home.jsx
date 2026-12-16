@@ -10,13 +10,17 @@ import {
   ClipboardPaste,
   Check,
   Circle,
+  ScanSearch,
+  ListChecks,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Brand from "../../Brand";
+import SiteFooter from "../../../components/SiteFooter";
 import { useAuth } from "../../auth/hooks/useAuth";
-import { useInterview, clearSavedReport } from "../hooks/useInterview";
+import { useInterview } from "../hooks/useInterview";
 import Preparing from "../components/Preparing";
 import Report from "../components/Report";
+import History from "../components/History";
 import Ring from "../components/Ring";
 import "../style/home.scss";
 
@@ -31,7 +35,7 @@ const size = (b) => (b > 1024 * 1024 ? (b / 1024 / 1024).toFixed(1) + " MB" : Ma
 
 export default function Home() {
   const { user, handleLogout } = useAuth();
-  const { report, pending, error, submit, cancel, reset } = useInterview();
+  const { report, loading, loadError, pending, error, submit, cancel, reset } = useInterview();
   const [file, setFile] = useState(null);
   const [fileError, setFileError] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -46,7 +50,6 @@ export default function Home() {
     setLeaving(true);
     try {
       await handleLogout();
-      clearSavedReport(); // next person on this browser must not see this report
     } catch (err) {
       setLogoutError(err.message);
       setLeaving(false);
@@ -127,8 +130,15 @@ export default function Home() {
       </header>
       {logoutError && <p role="alert">{logoutError}</p>}
       {pending && <Preparing cancel={cancel} />}
-      {report && <Report report={report} reset={reset} />}
-      <section hidden={pending || !!report}>
+      {loading && <p role="status">Loading report…</p>}
+      {loadError && (
+        <p role="alert">
+          {loadError}{" "}
+          <button className="btn btn-soft sm" onClick={reset}>Back to home</button>
+        </p>
+      )}
+      {report && <Report key={report._id} report={report} reset={reset} />}
+      <section hidden={pending || !!report || loading || !!loadError}>
         <div className="intro">
           <div>
             <h1>Hey {first}, let’s get you interview-ready.</h1>
@@ -267,7 +277,27 @@ export default function Home() {
             </button>
           </div>
         </form>
+
+        {!report && !loading && !loadError && !pending && <History />}
+
+        <div className="how">
+          <h2>How PeakPrep works</h2>
+          <ol>
+            {[
+              [UploadCloud, "Add your inputs", "Upload your resume and paste the job post you’re targeting."],
+              [ScanSearch, "Get your analysis", "See a role-match score, skill gaps and tailored questions."],
+              [ListChecks, "Practice and track", "Follow a day-by-day plan and tick off what you’ve covered."],
+            ].map(([Icon, title, text], i) => (
+              <li key={title} style={{ "--i": i }}>
+                <span className="ic"><Icon aria-hidden="true" /></span>
+                <b>{title}</b>
+                <p>{text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
+      <SiteFooter />
     </main>
   );
 }
